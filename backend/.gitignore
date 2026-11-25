@@ -1,0 +1,6 @@
+Models/
+data/
+chroma_db/
+.venv/
+__pycache__/
+.env
