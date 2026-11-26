@@ -18,25 +18,17 @@ class Pipeline:
         self.llm = get_client()
         self.collection = ""
 
-    def add_document(self, file_path, filename):
-        try:
-            with open(file_path, "rb") as f:
-                data = f.read()
-                docs = load_pdf(filename, data)
-                chunks = chunk_docs(docs)
-                texts = [chunk["text"] for chunk in chunks]
-                vectors = self.e_model.embed(texts)
-                self.collection = filename
-                self.v_db.insert(filename, chunks, vectors)
-                self.bm25.add(chunks)
-        except FileNotFoundError:
-            print(f"{filename} on found at location {file_path}")
-        except PermissionError:
-            print(f"{filename} is password protected")
-        except Exception as e:
-            print("Error ", e)
+    def add_document(self, contents: bytes, filename: str):
 
-    def ask(self, query):
+        docs = load_pdf(filename, contents)
+        chunks = chunk_docs(docs)
+        texts = [chunk.text for chunk in chunks]
+        vectors = self.e_model.embed(texts)
+        self.collection = filename
+        self.v_db.insert(filename, chunks, vectors)
+        self.bm25.add(chunks)
+
+    def ask(self, query: str):
         if self.collection == "":
             return "Please upload a document"
         context = self.hybrid_search.search(self.collection, query, 5)
@@ -45,5 +37,4 @@ class Pipeline:
             response = self.llm.invoke(prompt)
             return response.content
         except:
-            print("LLM is offline")
-            return []
+            return "LLM is offline"

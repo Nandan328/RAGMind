@@ -1,6 +1,6 @@
 import chromadb
 from app.embeddings.embedding_model import Embedding_Model
-
+from app.model import Chunk
 
 class ChromaDB:
     def __init__(self):
@@ -13,11 +13,11 @@ class ChromaDB:
         )
         return collection
 
-    def insert(self, name, chunks, vectors):
+    def insert(self, name, chunks: list[Chunk], vectors):
 
-        docs = [chunk["text"] for chunk in chunks]
-        metadata = [chunk["metadata"] for chunk in chunks]
-        ids = [chunk["chunk_id"] for chunk in chunks]
+        docs = [chunk.text for chunk in chunks]
+        metadata = [chunk.metadata for chunk in chunks]
+        ids = [chunk.chunk_id for chunk in chunks]
 
         if not (len(docs) == len(metadata) == len(vectors)):
             raise ValueError("Documents, metadata and vectors must have equal lengths")

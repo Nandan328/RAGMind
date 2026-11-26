@@ -1,4 +1,5 @@
 from rank_bm25 import BM25Okapi
+from app.model import Chunk
 import re
 
 
@@ -14,20 +15,16 @@ class BM25_Search:
         self.bm25 = None
 
     def build(self):
-        tokens = [tokenize(chunk["text"]) for chunk in self.chunks]
+        tokens = [tokenize(chunk.text) for chunk in self.chunks]
         self.bm25 = BM25Okapi(tokens)
 
-    def add(self, texts):
-        self.chunks.extend(texts)
+    def add(self, chunks: list[Chunk]):
+        self.chunks.extend(chunks)
         self.build()
 
-    def search(self, query, n):     
+    def search(self, query, n):
         tokens = tokenize(query)
         scores = self.bm25.get_scores(tokens)
-        ranked = sorted(
-            enumerate(scores),
-            key=lambda x: x[1],
-            reverse=True
-        )
+        ranked = sorted(enumerate(scores), key=lambda x: x[1], reverse=True)
 
         return [(self.chunks[i], score) for i, score in ranked[:n]]

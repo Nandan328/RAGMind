@@ -9,7 +9,7 @@ SYSTEM_PROMPT = """
 """
 
 
-def build_prompt(query, context):
+def build_prompt(query:str, context:list):
     content = [f"""Source - {chunk[0]["metadata"]["source"]}
                     Page No - {chunk[0]["metadata"]["pageno"]}
 

@@ -16,10 +16,10 @@ class Embedding_Model:
             self.model = SentenceTransformer(embedding_model)
         return self.model
 
-    def embed(self, texts):
+    def embed(self, texts:list[str]):
         vectors = self._load().encode(texts)
         return vectors.tolist()
 
-    def embed_query(self, text):
+    def embed_query(self, text:str):
         vector = self._load().encode(text)
         return vector

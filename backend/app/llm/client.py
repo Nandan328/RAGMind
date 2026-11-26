@@ -9,7 +9,7 @@ model_name = os.environ["llm_model"]
 api_key = os.environ["api_key"]
 
 
-def get_client():
+def get_client() -> ChatOpenAI:
     model = ChatOpenAI(
         base_url=base_url,
         model=model_name,

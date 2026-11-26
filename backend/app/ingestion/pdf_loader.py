@@ -1,8 +1,9 @@
 from pypdf import PdfReader
 import io
+from app.model import Extract_docs
 
 
-def load_pdf(filename, data):
+def load_pdf(filename: str, data: bytes) -> list[Extract_docs]:
     reader = PdfReader(io.BytesIO(data))
     docs = []
     try:
@@ -10,8 +11,8 @@ def load_pdf(filename, data):
             text = page.extract_text()
             metadata = {"pageno": index, "source": filename, "doc_type": "PDF"}
             if text:
-                docs.append({"text": text, "metadata": metadata})
+                docs.append(Extract_docs(text=text, metadata=metadata))
     except:
         print("Error")
-    
+
     return docs

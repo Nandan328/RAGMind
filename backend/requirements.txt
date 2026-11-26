@@ -5,6 +5,7 @@ langchain-openai
 sentence_transformers
 rank_bm25
 chromadb
+pydantic
 
 fastapi[standard]
 uvicorn[standard]

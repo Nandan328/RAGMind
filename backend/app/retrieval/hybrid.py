@@ -32,9 +32,9 @@ class Hybrid_Search:
         for chunk, dis in bm25_res:
             str_bm25.append(
                 {
-                    "chunk_id": chunk["chunk_id"],
-                    "text": chunk["text"],
-                    "metadata": chunk["metadata"],
+                    "chunk_id": chunk.chunk_id,
+                    "text": chunk.text,
+                    "metadata": chunk.metadata,
                     "distance": float(dis),
                 }
             )
