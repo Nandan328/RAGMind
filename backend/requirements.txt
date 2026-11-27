@@ -6,6 +6,7 @@ sentence_transformers
 rank_bm25
 chromadb
 pydantic
+python-docx
 
 fastapi[standard]
 uvicorn[standard]

@@ -1,5 +1,5 @@
 from fastapi import FastAPI, UploadFile, File
-from app.schema import UploadRequest, UploadResponse, QueryRequest, QueryResponse
+from app.schema import UploadResponse, QueryRequest, QueryResponse
 from app.pipeline import Pipeline
 
 app = FastAPI()
