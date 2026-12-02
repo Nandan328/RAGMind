@@ -7,8 +7,9 @@ rank_bm25
 chromadb
 pydantic
 python-docx
-
+sqlalchemy
 fastapi[standard]
 uvicorn[standard]
-
+psycopg2-binary
 pypdf
+bcrypt

@@ -1,6 +1,30 @@
 from pydantic import BaseModel
 
 
+class AuthRequest(BaseModel):
+    username: str
+    password: str
+
+
+class AuthResponse(BaseModel):
+    id: int
+    username: str
+    message: str
+
+class CollectionResponse(BaseModel):
+    id: int
+    collection_name: str
+    user_id: int
+
+class CreateCollectionRequest(BaseModel):
+    collection_name: str
+    user_id: int
+
+class SessionResponse(BaseModel):
+    id: int
+    session_name: str
+    collection_id: int
+
 class QueryRequest(BaseModel):
     query: str
 

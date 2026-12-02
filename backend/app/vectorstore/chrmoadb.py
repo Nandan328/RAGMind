@@ -2,6 +2,7 @@ import chromadb
 from app.embeddings.embedding_model import Embedding_Model
 from app.model import Chunk
 
+
 class ChromaDB:
     def __init__(self):
         self.client = chromadb.PersistentClient(path="./chroma_db")
@@ -12,6 +13,28 @@ class ChromaDB:
             name=name, metadata={"hnsw:space": "cosine"}
         )
         return collection
+
+    def get_chunks(self, name):
+        chunks = []
+        collection = self.client.get_collection(name=name)
+        results = collection.get(include=["documents", "metadatas"])
+
+        ids = results.get("ids") or []
+        documents = results.get("documents") or []
+        metadatas = results.get("metadatas") or []
+
+        chunks: list[Chunk] = []
+        for chunk_id, text, meta in zip(ids, documents, metadatas):
+            if text is None:
+                continue
+            chunks.append(
+                Chunk(
+                    chunk_id=chunk_id,
+                    text=text,
+                    metadata=meta or {},
+                )
+            )
+        return chunks
 
     def insert(self, name, chunks: list[Chunk], vectors):
 

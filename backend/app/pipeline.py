@@ -6,8 +6,7 @@ from app.ingestion.file_loader import load_file
 from app.chunking.chunker import chunk_docs
 from app.retrieval.hybrid import Hybrid_Search
 from app.llm.prompts import build_prompt
-from langchain.messages import SystemMessage, AIMessage, HumanMessage
-import uuid
+from langchain.messages import SystemMessage
 
 SYSTEM_PROMPT = """
     You are a helpful assistant. Answer using ONLY the provided context.
@@ -22,37 +21,41 @@ SYSTEM_PROMPT = """
 
 class Pipeline:
 
-    def __init__(self, session_id: str | None = None):
+    def __init__(self, collection_id: str | None = None):
         self.e_model = Embedding_Model()
         self.v_db = ChromaDB()
         self.bm25 = BM25_Search()
         self.hybrid_search = Hybrid_Search(self.bm25, self.v_db)
         self.llm = get_client()
-        self.session_id = str(session_id or uuid.uuid4())
-        self.history = [SystemMessage(SYSTEM_PROMPT)]
-        self.collection = ""
+        self.collection = "collection_" + collection_id
 
     def add_document(self, contents: list[bytes], filenames: list[str]):
         docs = []
         for i in range(0, len(contents)):
-            docs.append(load_file(filenames[i], contents[i]))
+            docs.extend(load_file(filenames[i], contents[i]))
         chunks = chunk_docs(docs)
         texts = [chunk.text for chunk in chunks]
         vectors = self.e_model.embed(texts)
-        self.collection = "session_" + self.session_id
         self.v_db.insert(self.collection, chunks, vectors)
         self.bm25.add(chunks)
 
-    def ask(self, query: str):
+    def get_chunks(self):
+        if self.collection == "":
+            return
+        chunks = self.v_db.get_chunks(self.collection)
+        return chunks
+
+    def ask(self, query: str, history: list):
         if self.collection == "":
             return "Please upload a document"
+        if len(self.bm25.chunks) == 0:
+            self.bm25.add(self.get_chunks())
         context = self.hybrid_search.search(self.collection, query, 5)
-        messages = list(self.history)
-        messages.append(build_prompt(query, context))
+        messages = (
+            [SystemMessage(SYSTEM_PROMPT)] + history + [build_prompt(query, context)]
+        )
         try:
             response = self.llm.invoke(messages)
-            self.history.append(HumanMessage(query))
-            self.history.append(AIMessage(response.content))
             return response.content
         except:
             return "LLM is offline"
