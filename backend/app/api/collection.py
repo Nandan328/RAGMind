@@ -4,10 +4,23 @@ from app.db.session import get_db
 from sqlalchemy.orm import Session
 from app.pipeline import Pipeline
 from app.db.model import Collection, Document
+from app.middleware.jwt import get_current_user
 
-router = APIRouter(prefix="/collection", tags=["collection"])
+router = APIRouter(
+    prefix="/collection", tags=["collection"], dependencies=[Depends(get_current_user)]
+)
 
 pipelines = dict()
+
+
+def get_or_create_pipeline(collection_id: str):
+    pipeline = pipelines.get(collection_id)
+
+    if pipeline is None:
+        pipeline = Pipeline(collection_id)
+        pipelines[collection_id] = pipeline
+
+    return pipeline
 
 
 @router.get("/all")
@@ -34,8 +47,7 @@ async def get_collection(
         .filter(Collection.id == collection_id, Collection.user_id == user_id)
         .first()
     )
-    pipeline = Pipeline(str(collection_id))
-    pipelines[str(collection_id)] = pipeline
+    pipeline = get_or_create_pipeline(str(collection_id))
     return CollectionResponse(
         id=collection.id,
         collection_name=collection.collection_name,
@@ -70,7 +82,7 @@ async def upload(
 ) -> UploadResponse:
     filenames = []
     contents = []
-    pipeline = pipelines[str(collection_id)]
+    pipeline = get_or_create_pipeline(str(collection_id))
     for file in files:
         filename = file.filename
         try:
@@ -98,3 +110,14 @@ async def upload(
         return UploadResponse(
             filename="", message="Error occurred while uploading file"
         )
+
+
+@router.delete("/{collection_id}")
+async def delete_collection(collection_id: int, db: Session = Depends(get_db)):
+    collection = db.query(Collection).filter(Collection.id == collection_id).first()
+
+    if collection:
+        db.delete(collection)
+        db.commit()
+        return {"message": "Collection deleted"}
+    return {"messeage": "Collection not found"}

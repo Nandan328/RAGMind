@@ -1,12 +1,16 @@
 from fastapi import APIRouter, Depends
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.db import model
-from app.schema import SessionResponse, QueryRequest, QueryResponse
-from app.api.collection import pipelines
+from app.schema import SessionResponse, QueryRequest, QueryResponse, MessagesResponse
+from app.api.collection import get_or_create_pipeline
 from langchain.messages import AIMessage, HumanMessage
+from app.middleware.jwt import get_current_user
 
-router = APIRouter(prefix="/collection", tags=["session"])
+router = APIRouter(
+    prefix="/collection", tags=["session"], dependencies=[Depends(get_current_user)]
+)
 
 
 @router.post("/{collection_id}/session/new")
@@ -61,14 +65,32 @@ async def get_session(
     )
 
 
+@router.get("/{collection_id}/session/{session_id}/messages")
+async def get_messages(
+    session_id: int, db: Session = Depends(get_db)
+) -> list[MessagesResponse]:
+    messages = (
+        db.query(model.Message).filter(model.Message.session_id == session_id).all()
+    )
+    return [
+        MessagesResponse(
+            id=message.id,
+            role=message.role,
+            content=message.content,
+            created_at=message.created_at,
+        )
+        for message in messages
+    ]
+
+
 @router.post("/{collection_id}/session/{session_id}/chat")
 async def chat(
     collection_id: int,
     session_id: int,
     query: QueryRequest,
     db: Session = Depends(get_db),
-) -> QueryResponse:
-    pipeline = pipelines[str(collection_id)]
+) -> StreamingResponse:
+    pipeline = get_or_create_pipeline(str(collection_id))
     try:
         human_message = model.Message(
             role="human", content=query.query, session_id=session_id
@@ -85,14 +107,32 @@ async def chat(
             HumanMessage(m.content) if m.role == "human" else AIMessage(m.content)
             for m in db_messages
         ]
-        answer = pipeline.ask(query.query, history)
 
-        ai_message = model.Message(role="ai", content=answer, session_id=session_id)
-        db.add(ai_message)
-        db.commit()
-        return QueryResponse(query=query.query, answer=answer)
+        def stream():
+            ans = ""
+            for token in pipeline.ask(query.query, history):
+                ans += token
+                yield f"data: {token}\n\n"
+
+            ai_message = model.Message(role="ai", content=ans, session_id=session_id)
+            db.add(ai_message)
+            db.commit()
+
+        return StreamingResponse(stream(), media_type="text/event-stream")
 
     except:
         return QueryResponse(
             query=query.query, answer="Error occured while processing query"
         )
+
+
+@router.delete("/{collection_id}/session/{session_id}")
+async def delete_session(session_id: int, db: Session = Depends(get_db)):
+    chat_session = (
+        db.query(model.Session).filter(model.Session.id == session_id).first()
+    )
+    if chat_session:
+        db.delete(chat_session)
+        db.commit()
+        return {"message": "Session deleted"}
+    return {"message": "Session not found"}

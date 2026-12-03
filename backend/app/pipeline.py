@@ -47,15 +47,14 @@ class Pipeline:
 
     def ask(self, query: str, history: list):
         if self.collection == "":
-            return "Please upload a document"
+            yield "Please upload a document"
+            return
         if len(self.bm25.chunks) == 0:
             self.bm25.add(self.get_chunks())
         context = self.hybrid_search.search(self.collection, query, 5)
         messages = (
             [SystemMessage(SYSTEM_PROMPT)] + history + [build_prompt(query, context)]
         )
-        try:
-            response = self.llm.invoke(messages)
-            return response.content
-        except:
-            return "LLM is offline"
+        for chunk in self.llm.stream(messages):
+            if chunk.content:
+                yield chunk.content

@@ -9,6 +9,7 @@ class AuthRequest(BaseModel):
 class AuthResponse(BaseModel):
     id: int
     username: str
+    token: str
     message: str
 
 class CollectionResponse(BaseModel):
@@ -42,3 +43,9 @@ class UploadResponse(BaseModel):
 class UploadRequest(BaseModel):
     filename: str
     filetype: str
+
+class MessagesResponse(BaseModel):
+    id: int
+    role: str
+    content: str
+    created_at: str

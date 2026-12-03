@@ -13,3 +13,4 @@ uvicorn[standard]
 psycopg2-binary
 pypdf
 bcrypt
+pyjwt

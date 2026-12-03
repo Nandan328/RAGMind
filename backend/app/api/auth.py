@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 from app.schema import AuthRequest, AuthResponse
 from app.db.session import get_db
 from app.db.model import User
+from app.middleware.jwt import create_jwt_token
 import bcrypt
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -35,7 +36,10 @@ async def signup(request: AuthRequest, db: Session = Depends(get_db)) -> AuthRes
     db.add(user)
     db.commit()
     db.refresh(user)
-    return AuthResponse(id=user.id, username=user.username, message="Signup sucessfull")
+    token = create_jwt_token(user.id)
+    return AuthResponse(
+        id=user.id, username=user.username, token=token, message="Signup sucessfull"
+    )
 
 
 @router.post("/login")
@@ -50,7 +54,8 @@ async def login(request: AuthRequest, db: Session = Depends(get_db)) -> AuthResp
     if not user:
         return AuthResponse(username="", message="User not found")
     if verify_password(password=password, hashed_password=user.password):
+        token = create_jwt_token(user.id)
         return AuthResponse(
-            id=user.id, username=user.username, message="Signin sucessfull"
+            id=user.id, username=user.username, token=token, message="Login sucessfull"
         )
     return AuthResponse(message="Incorrect Password")
