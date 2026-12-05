@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.schema import AuthRequest, AuthResponse
 from app.db.session import get_db
@@ -25,12 +25,15 @@ async def signup(request: AuthRequest, db: Session = Depends(get_db)) -> AuthRes
     username = request.username
     password = request.password
     if username == "" or password == "":
-        return AuthResponse(
-            username="", message="Username and Password must not be empty"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username and password must not be empty",
         )
     existing_user = db.query(User).filter(User.username == username).first()
     if existing_user:
-        return AuthResponse(username="", message="User already exists")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail="User already exists"
+        )
     hashed_password = hash_password(password)
     user = User(username=username, password=hashed_password)
     db.add(user)
@@ -47,15 +50,20 @@ async def login(request: AuthRequest, db: Session = Depends(get_db)) -> AuthResp
     username = request.username
     password = request.password
     if username == "" or password == "":
-        return AuthResponse(
-            username="", message="Username and Password must not be empty"
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Username and password must not be empty",
         )
     user = db.query(User).filter(User.username == username).first()
     if not user:
-        return AuthResponse(username="", message="User not found")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail="User doesnt exists"
+        )
     if verify_password(password=password, hashed_password=user.password):
         token = create_jwt_token(user.id)
         return AuthResponse(
             id=user.id, username=user.username, token=token, message="Login sucessfull"
         )
-    return AuthResponse(message="Incorrect Password")
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials"
+    )

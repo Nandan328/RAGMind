@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.db.session import get_db
@@ -58,6 +58,10 @@ async def get_session(
         )
         .first()
     )
+    if not session:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
+        )
     return SessionResponse(
         id=session.id,
         session_name=session.session_name,
@@ -77,7 +81,7 @@ async def get_messages(
             id=message.id,
             role=message.role,
             content=message.content,
-            created_at=message.created_at,
+            created_at=str(message.created_at),
         )
         for message in messages
     ]
@@ -135,4 +139,6 @@ async def delete_session(session_id: int, db: Session = Depends(get_db)):
         db.delete(chat_session)
         db.commit()
         return {"message": "Session deleted"}
-    return {"message": "Session not found"}
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="Session not found"
+    )

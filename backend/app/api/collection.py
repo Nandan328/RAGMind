@@ -1,4 +1,4 @@
-from fastapi import APIRouter, UploadFile, File, Depends
+from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status
 from app.schema import UploadResponse, CollectionResponse, CreateCollectionRequest
 from app.db.session import get_db
 from sqlalchemy.orm import Session
@@ -47,7 +47,11 @@ async def get_collection(
         .filter(Collection.id == collection_id, Collection.user_id == user_id)
         .first()
     )
-    pipeline = get_or_create_pipeline(str(collection_id))
+    if not collection:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found"
+        )
+    get_or_create_pipeline(str(collection_id))
     return CollectionResponse(
         id=collection.id,
         collection_name=collection.collection_name,
@@ -88,8 +92,9 @@ async def upload(
         try:
             content = await file.read()
             if not content:
-                return UploadResponse(
-                    filename=filename, message="Uploaded file is empty"
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Uploaded file is empty",
                 )
             filenames.append(filename)
             contents.append(content)
@@ -98,8 +103,9 @@ async def upload(
             db.commit()
         except Exception as e:
             print(f"Upload error: {e}")
-            return UploadResponse(
-                filename=filename, message="Error occurred while uploading file"
+            HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Internal server error",
             )
         finally:
             await file.close()
@@ -107,8 +113,9 @@ async def upload(
         pipeline.add_document(contents, filenames)
         return UploadResponse(filename="", message="Upload Successful")
     except:
-        return UploadResponse(
-            filename="", message="Error occurred while uploading file"
+        HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Internal server error",
         )
 
 
@@ -120,4 +127,6 @@ async def delete_collection(collection_id: int, db: Session = Depends(get_db)):
         db.delete(collection)
         db.commit()
         return {"message": "Collection deleted"}
-    return {"messeage": "Collection not found"}
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND, detail="Collection not found"
+    )

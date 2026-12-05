@@ -10,7 +10,8 @@ python-docx
 sqlalchemy
 fastapi[standard]
 uvicorn[standard]
-psycopg2-binary
+psycopg[binary]
 pypdf
 bcrypt
 pyjwt
+python-dotenv
