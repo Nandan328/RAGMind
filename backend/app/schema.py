@@ -1,6 +1,10 @@
 from pydantic import BaseModel
 
 
+class User(BaseModel):
+    id: int
+    username: str
+
 class AuthRequest(BaseModel):
     username: str
     password: str
@@ -19,7 +23,6 @@ class CollectionResponse(BaseModel):
 
 class CreateCollectionRequest(BaseModel):
     collection_name: str
-    user_id: int
 
 class SessionResponse(BaseModel):
     id: int

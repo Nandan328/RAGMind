@@ -6,6 +6,7 @@ from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from app.db.session import get_db
 from sqlalchemy.orm import Session
 from app.db.model import User
+from app import schema
 
 load_dotenv()
 
@@ -22,7 +23,7 @@ def create_jwt_token(user_id: int) -> str:
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security),
     db: Session = Depends(get_db),
-) -> User:
+) -> schema.User:
     token = credentials.credentials
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
@@ -37,4 +38,4 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found"
         )
-    return user
+    return schema.User(id=user.id, username=user.username)

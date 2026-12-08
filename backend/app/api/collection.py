@@ -1,14 +1,12 @@
 from fastapi import APIRouter, UploadFile, File, Depends, HTTPException, status
-from app.schema import UploadResponse, CollectionResponse, CreateCollectionRequest
+from app.schema import UploadResponse, CollectionResponse, CreateCollectionRequest, User
 from app.db.session import get_db
 from sqlalchemy.orm import Session
 from app.pipeline import Pipeline
 from app.db.model import Collection, Document
 from app.middleware.jwt import get_current_user
 
-router = APIRouter(
-    prefix="/collection", tags=["collection"], dependencies=[Depends(get_current_user)]
-)
+router = APIRouter(prefix="/collection", tags=["collection"])
 
 pipelines = dict()
 
@@ -25,9 +23,9 @@ def get_or_create_pipeline(collection_id: str):
 
 @router.get("/all")
 async def get_collections(
-    user_id: int, db: Session = Depends(get_db)
+    user: User = Depends(get_current_user), db: Session = Depends(get_db)
 ) -> list[CollectionResponse]:
-    collections = db.query(Collection).filter(Collection.user_id == user_id).all()
+    collections = db.query(Collection).filter(Collection.user_id == user.id).all()
     return [
         CollectionResponse(
             id=collection.id,
@@ -40,11 +38,13 @@ async def get_collections(
 
 @router.get("/{collection_id}")
 async def get_collection(
-    user_id: int, collection_id: int, db: Session = Depends(get_db)
+    collection_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     collection = (
         db.query(Collection)
-        .filter(Collection.id == collection_id, Collection.user_id == user_id)
+        .filter(Collection.id == collection_id, Collection.user_id == user.id)
         .first()
     )
     if not collection:
@@ -61,11 +61,12 @@ async def get_collection(
 
 @router.post("/create")
 async def create_collection(
-    request: CreateCollectionRequest, db: Session = Depends(get_db)
+    request: CreateCollectionRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
 ):
     collection_name = request.collection_name
-    user_id = request.user_id
-    collection = Collection(collection_name=collection_name, user_id=user_id)
+    collection = Collection(collection_name=collection_name, user_id=user.id)
     db.add(collection)
     db.commit()
     db.refresh(collection)
@@ -81,6 +82,7 @@ async def create_collection(
 @router.post("/{collection_id}/upload", response_model=UploadResponse)
 async def upload(
     collection_id: int,
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
     files: list[UploadFile] = File(...),
 ) -> UploadResponse:
@@ -120,7 +122,11 @@ async def upload(
 
 
 @router.delete("/{collection_id}")
-async def delete_collection(collection_id: int, db: Session = Depends(get_db)):
+async def delete_collection(
+    collection_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
     collection = db.query(Collection).filter(Collection.id == collection_id).first()
 
     if collection:

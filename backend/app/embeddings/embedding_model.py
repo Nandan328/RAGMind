@@ -8,18 +8,18 @@ embedding_model = os.environ["embedding_model"]
 
 
 class Embedding_Model:
-    def __init__(self):
-        self.model = None
+    _instance = None
 
-    def _load(self):
-        if self.model == None:
-            self.model = SentenceTransformer(embedding_model)
-        return self.model
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super().__new__(cls)
+            cls._instance.model = SentenceTransformer(embedding_model)
+        return cls._instance
 
-    def embed(self, texts:list[str]):
-        vectors = self._load().encode(texts)
+    def embed(self, texts: list[str]):
+        vectors = self.model.encode(texts)
         return vectors.tolist()
 
-    def embed_query(self, text:str):
-        vector = self._load().encode(text)
+    def embed_query(self, text: str):
+        vector = self.model.encode(text)
         return vector
