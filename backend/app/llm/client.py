@@ -4,9 +4,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-base_url = os.environ["base_url"]
-model_name = os.environ["llm_model"]
-api_key = os.environ["api_key"]
+base_url = os.environ.get("BASE_URL")
+model_name = os.environ.get("LLM_MODEL")
+api_key = os.environ.get("API_KEY")
 
 
 def get_client() -> ChatOpenAI:

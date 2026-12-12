@@ -10,7 +10,7 @@ from app import schema
 
 load_dotenv()
 
-SECRET_KEY = os.environ["jwt_secret"]
+SECRET_KEY = os.environ.get("JWT_SECRET")
 ALGORITHM = "HS256"
 security = HTTPBearer()
 

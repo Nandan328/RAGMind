@@ -4,7 +4,7 @@ import os
 
 load_dotenv()
 
-embedding_model = os.environ["embedding_model"]
+embedding_model = os.environ.get("EMBEDDING_MODEL")
 
 
 class Embedding_Model:

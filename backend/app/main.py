@@ -7,7 +7,7 @@ import os
 load_dotenv()
 
 app = FastAPI()
-frontendurl = os.environ["frontend_url"]
+frontendurl = os.environ.get("FRONTEND_URL")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[frontendurl],

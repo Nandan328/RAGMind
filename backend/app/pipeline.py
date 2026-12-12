@@ -51,7 +51,7 @@ class Pipeline:
             return
         if len(self.bm25.chunks) == 0:
             self.bm25.add(self.get_chunks())
-        context = self.hybrid_search.search(self.collection, query, 5)
+        context = self.hybrid_search.search(self.collection, query)
         messages = (
             [SystemMessage(SYSTEM_PROMPT)] + history + [build_prompt(query, context)]
         )

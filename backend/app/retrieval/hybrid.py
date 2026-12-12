@@ -1,4 +1,10 @@
 from app.retrieval.reranking import Rerank
+from dotenv import load_dotenv
+import os
+
+load_dotenv()
+
+n = os.environ.get("SEARCH_TOPN")
 
 
 class Hybrid_Search:
@@ -8,7 +14,7 @@ class Hybrid_Search:
         self.rerank = Rerank()
         self.top_k = 5
 
-    def search(self, name, query, n):
+    def search(self, name, query):
 
         bm25_res = self.bm25.search(query, n)
         vd_res = self.vector_search.search(name, query, n)
@@ -57,6 +63,6 @@ class Hybrid_Search:
         ranked_ids = sorted(scores.keys(), key=lambda cid: scores[cid], reverse=True)
         result = [docs[id] for id in ranked_ids[:n]]
 
-        reranked_results = self.rerank.rank(query, result, self.top_k)
+        reranked_results = self.rerank.rank(query, result)
 
         return reranked_results

@@ -4,7 +4,8 @@ import os
 
 load_dotenv()
 
-reranking_model = os.environ["reranking_model"]
+reranking_model = os.environ.get("RERANKING_MODEL")
+top_k = os.environ.get("RERANK_TOPK")
 
 class Rerank:
     _instance = None
@@ -15,7 +16,7 @@ class Rerank:
             cls._instance.model = CrossEncoder(reranking_model)
         return cls._instance
 
-    def rank(self, query, results, top_k):
+    def rank(self, query, results):
         if not results:
             return []
 
